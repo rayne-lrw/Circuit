@@ -41,7 +41,7 @@ function renderFilters(){
 const specName=c=>c||'未指定電纜規格';
 function wireRow(w){
   const r=ROUTES.get(w.id),c=colorOf(w);
-  return `<button class="w${sel===w.id?' sel':''}" data-wl="${w.id}"><span class="sw" style="background:${swatch(c)}"></span><span>${w.no}</span><span class="ep">${esc(epText(w.a))} → ${esc(epText(w.b))}</span><span class="g">${r&&r.warn?'<span class="flag">注意</span>':w.gauge}</span></button>`;
+  return `<button class="w${sel===w.id?' sel':''}" data-wl="${w.id}"><span class="sw" style="background:${swatch(c)}"></span><span>${esc(w.no)}</span><span class="ep">${esc(epText(w.a))} → ${esc(epText(w.b))}</span><span class="g">${r&&r.warn?'<span class="flag">注意</span>':w.gauge}</span></button>`;
 }
 function renderList(){
   renderFilters();
