@@ -177,7 +177,7 @@ function diffSectionHtml(){
 function diffSectionBind(){
   const f=$('diffF');if(!f)return;
   $('diffPick').onclick=()=>f.click();
-  f.onchange=e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const r=new FileReader();r.onerror=()=>toast('讀不到這個檔案');
+  f.onchange=e=>{const file=e.target.files[0];e.target.value='';if(!file)return;{const big=fileTooBig(file);if(big){toast(big);return;}}const r=new FileReader();r.onerror=()=>toast('讀不到這個檔案');
     r.onload=()=>{let n=null;try{n=normalize(JSON.parse(r.result));}catch(_){}if(!n){toast('這不是配線專案檔');return;}diffOld={name:file.name,st:n.state};diffShow=true;renderTools();renderOverlay();toast('已載入舊版，比較結果在下方');};r.readAsText(file);};
   const c=$('diffClear');if(c)c.onclick=()=>{diffOld=null;renderTools();renderOverlay();};
   const s=$('diffShow');if(s)s.onchange=()=>{diffShow=s.checked;renderOverlay();};

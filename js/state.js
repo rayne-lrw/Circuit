@@ -7,7 +7,8 @@ if(!S) S=normalize(sampleState()).state;
 const hist={u:[],r:[]};
 function commit(){hist.u.push(snapshotPrev);if(hist.u.length>100)hist.u.shift();hist.r=[];snapshotPrev=JSON.stringify(S);save();syncUndo();}
 let snapshotPrev=JSON.stringify(S);
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let saveWarned=false; // 瀏覽器暫存存不下（約 5 MB）時只提醒一次，存得下之後再恢復
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveWarned=false;}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast('專案太大，瀏覽器的自動暫存存不下了；請記得按「匯出」存檔，以免關掉網頁後遺失');}}}
 function restore(j){S=JSON.parse(j);snapshotPrev=j;sel=null;selCab=null;cabPick=null;coreEdit=null;picked=null;multi=[];recompute();renderPalette();save();syncUndo();if(!view.manual)fit();}
 const $=id=>document.getElementById(id);
 function syncUndo(){const v=mode==='view';$('undo').disabled=v||!hist.u.length;$('redo').disabled=v||!hist.r.length;}

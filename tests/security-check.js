@@ -3,6 +3,7 @@
 //   自訂器具名稱／廠牌／接點與說明、自訂電纜規格）都塞 <q> 標記，走過所有分頁、器具／導線／電纜面板、各種列印、審查報告、
 //   電路圖預覽、器具編輯器、模擬、器具庫，文件裡不能出現真的 <q>（都要轉義）
 // - 原型汙染：範本、器具、線、現場區、出線口用 __proto__／constructor／toString 當名稱或範本，不能改到所有物件共用的原型，也不能被當成器具
+// - 讀檔上限：檔案超過 10 MB 不讀；器具超過 5,000 台只讀前面；瀏覽器暫存存不下時提醒匯出（只提醒一次）
 // - CSP：用一般網址開啟時，內嵌腳本、事件屬性、外站腳本都會被擋
 // 用法：node tests/security-check.js [使用者專案檔.json]（不給檔案時用內建範例）
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),http=require('http');
@@ -52,6 +53,17 @@ const clone=()=>JSON.parse(JSON.stringify(base));
       const weird=S.devices.filter(d=>['__proto__','constructor','toString','prototype'].includes(d.tpl)||['__proto__','constructor','prototype'].includes(d.id)).length;
       return (polluted?'原型被汙染 ':'')+(weird?'被當成器具 ':'');}catch(e){return '錯誤：'+e.message;}},{...o,...v});if(r)bad.push(k+'：'+r);}
   ok(!bad.length,`原型汙染：${Object.keys(V).length} 種特殊名稱都擋下`+(bad.length?'：'+bad.join('；'):'')); }
+// 3. 檔案大小與件數上限、暫存存不下的提醒
+{ await p.evaluate(()=>{S=normalize(sampleState()).state;resetUi();recompute();});const before=await p.evaluate(()=>S.devices.length);
+  await p.setInputFiles('#importF',{name:'big.json',mimeType:'application/json',buffer:Buffer.alloc(11*1048576,32)});await p.waitForTimeout(300);
+  const t=await p.evaluate(()=>$('toast').textContent),after=await p.evaluate(()=>S.devices.length);
+  ok(/檔案太大/.test(t)&&/10 MB/.test(t)&&after===before,'超過 10 MB 的檔案：不讀、盤面不變、提示上限');
+  const cap=await p.evaluate(()=>{const o=JSON.parse(JSON.stringify(sampleState()));const d0=o.devices.find(d=>d.tpl==='lamp')||o.devices[0];
+    for(let i=0;i<5100;i++)o.devices.push({...d0,id:'X'+i,tag:'X'+i});const N=normalize(o);return {n:N.state.devices.length,dropped:N.dropped};});
+  ok(cap.n<=5000&&cap.dropped>=100,`器具超過 5,000 台：只讀前 5,000 筆，其餘算進略過（讀了 ${cap.n}、略過 ${cap.dropped}）`);
+  const warn=await p.evaluate(()=>{const orig=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError');};
+    $('toast').textContent='';save();const t1=$('toast').textContent;$('toast').textContent='';save();const t2=$('toast').textContent;Storage.prototype.setItem=orig;save();return [t1,t2];});
+  ok(/存不下/.test(warn[0])&&/匯出/.test(warn[0])&&!warn[1],'瀏覽器暫存存不下：提醒一次記得匯出，不會一直跳'); }
 await b.close();
 
 // 3. CSP：一般網址開啟（不略過 CSP）

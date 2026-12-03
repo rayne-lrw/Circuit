@@ -623,6 +623,7 @@ $('printB').onclick=()=>{try{window.print();}catch(_){toast('這個檢視無法�
 $('importB').onclick=()=>$('importF').click();
 $('importF').onchange=e=>{
   const f=e.target.files[0];e.target.value='';if(!f) return;
+  {const big=fileTooBig(f);if(big){toast(big+'，盤面沒有變更');return;}}
   const r=new FileReader();
   r.onerror=()=>toast('讀不到這個檔案，請重新選擇');
   r.onload=()=>{
